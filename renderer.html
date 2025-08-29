@@ -1,0 +1,118 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Invisible Meeting Assistant</title>
+<style>
+:root { --bg: rgba(16,16,20,0.86); --fg: #f4f4f5; --muted:#a1a1aa; --acc:#7c3aed; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: transparent; }
+.card { background: var(--bg); border:1px solid rgba(255,255,255,0.08); backdrop-filter: blur(10px); border-radius: 16px; padding: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); }
+.row { display:flex; gap:8px; align-items:center; }
+.col { display:flex; flex-direction:column; gap:8px; }
+.input { width:100%; padding:10px 12px; border-radius:12px; border:1px solid rgba(255,255,255,0.08); background:rgba(0,0,0,0.25); color:var(--fg); outline:none; }
+.btn { padding:8px 12px; border-radius:12px; border:1px solid rgba(255,255,255,0.12); background:rgba(255,255,255,0.06); color:var(--fg); cursor:pointer; }
+.btn:hover { background:rgba(255,255,255,0.12); }
+.pill { font-size:12px; color:var(--muted); }
+.reply { max-height: 320px; overflow:auto; white-space:pre-wrap; color:var(--fg); line-height:1.4; padding:8px; border-radius:10px; background:rgba(0,0,0,0.18); border:1px solid rgba(255,255,255,0.07); }
+.tiny { font-size:12px; color:var(--muted); }
+.bad { color:#ef4444 }
+.good { color:#10b981 }
+</style>
+</head>
+<body>
+<div class="card">
+<div class="row" style="justify-content:space-between">
+<div class="pill">Invisible Meeting Assistant</div>
+<div class="tiny">Hotkey:Ctrl+F12</div>
+</div>
+
+
+<div class="col">
+<textarea id="prompt" class="input" rows="3" placeholder="Ask or paste the question asked in the meeting…"></textarea>
+<div class="row" style="justify-content:space-between">
+<div class="row" style="gap:6px">
+<button id="ask" class="btn">Ask</button>
+<button id="ping" class="btn">Ping AI</button>
+<button id="copy" class="btn">Copy Reply</button>
+</div>
+<div id="status" class="tiny">Ready</div>
+</div>
+<div id="reply" class="reply" style="display:none"></div>
+<div id="log" class="tiny"></div>
+<div class="tiny">Tip: Paste the reply in the meeting chat or speak it. The panel is capture-protected, so it won't show up on screen shares.</div>
+<div class="tiny">⚠️ Respect privacy, company policy, and local law. Don't record or auto-join without consent.</div>
+</div>
+</div>
+
+
+<script type="module">
+const $ = (s) => document.querySelector(s);
+const promptEl = $('#prompt');
+const replyEl = $('#reply');
+const statusEl = $('#status');
+const askBtn = $('#ask');
+const copyBtn = $('#copy');
+const pingBtn = $('#ping');
+const logEl = $('#log');
+
+function log(msg) {
+  logEl.innerText = msg;
+}
+
+askBtn.addEventListener("click", async () => {
+  const question = promptEl.value.trim();
+  if (!question) return;
+
+  statusEl.innerText = "Thinking…";
+  replyEl.style.display = "block";
+  replyEl.innerText = "";
+  log("[LOG] Sending question: " + question);
+
+  try {
+    const answer = await window.electronAPI.askAI(question);
+    replyEl.innerText = answer;
+    statusEl.innerText = "Ready";
+    lastText = answer;
+    log("[LOG] Received answer: " + answer);
+  } catch (err) {
+    replyEl.innerText = "Error: " + err;
+    statusEl.innerText = "Ready";
+    log("[LOG] Error: " + err);
+  }
+});
+
+pingBtn.addEventListener("click", async () => {
+  statusEl.innerText = "Pinging…";
+  replyEl.style.display = "block";
+  replyEl.innerText = "";
+  log("[LOG] Sending ping to AI");
+  try {
+    const answer = await window.electronAPI.askAI("ping");
+    replyEl.innerText = answer;
+    statusEl.innerText = "Ready";
+    log("[LOG] Ping response: " + answer);
+  } catch (err) {
+    replyEl.innerText = "Error: " + err;
+    statusEl.innerText = "Ready";
+    log("[LOG] Ping error: " + err);
+  }
+});
+
+copyBtn.addEventListener("click", () => {
+  if (lastText) {
+    navigator.clipboard.writeText(lastText);
+    statusEl.innerText = "Copied!";
+    log("[LOG] Copied reply to clipboard");
+    setTimeout(() => statusEl.innerText = "Ready", 1000);
+  }
+});
+
+let lastText = '';
+
+window.electronAPI.onFocusInput(() => {
+  promptEl.focus();
+});
+</script>
+</html>

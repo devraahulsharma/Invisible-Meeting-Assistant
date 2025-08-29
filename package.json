@@ -1,0 +1,1 @@
+{"name":"invisible-meeting-assistant","version":"1.0.0","private":true,"main":"main.js","type":"module","scripts":{"start":"electron .","build":"echo 'Use electron-builder or forge if you want installers'"},"dependencies":{"dotenv":"^17.2.1","electron":"29.4.5","electron-store":"^9.0.0","is-online":"^10.0.0","node-fetch":"^3.3.2","open":"^10.1.0"}}
